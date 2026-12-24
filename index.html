@@ -35,6 +35,7 @@ h2{font:inherit;color:var(--voce);margin:8px 0 3px}
 .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .g button{background:#1b1240;min-height:44px}
 .g button[aria-pressed=true]{background:var(--chiaro)}
+#mie{display:flex;gap:4px;margin-top:4px}#mie button{flex:1;min-height:44px;background:#1b1240}#mie #importa{flex:2;border:2px solid var(--segno)}#mie button[aria-pressed=true]{background:var(--chiaro)}#mie [hidden]{display:none}
 #colori button{position:relative;padding-bottom:10px;overflow:hidden}
 #colori i{position:absolute;left:0;right:0;bottom:0;height:9px}
 .k{display:grid;grid-template-columns:112px minmax(0,1fr) 32px;gap:10px;align-items:center}
@@ -42,24 +43,38 @@ h2{font:inherit;color:var(--voce);margin:8px 0 3px}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;touch-action:pan-y;background:repeating-linear-gradient(90deg,transparent 0 7px,var(--nero) 7px 10px),linear-gradient(90deg,var(--chiaro) var(--v),var(--fondo) var(--v));background-size:100% 18px;background-position:center;background-repeat:no-repeat}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:34px;background:var(--acceso)}
 input[type=range]::-moz-range-thumb{width:14px;height:34px;border:0;border-radius:0;background:var(--acceso)}
-#aiuto{position:fixed;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top,0px));color:#fff;text-shadow:0 0 4px #000,0 0 4px #000;font-size:23px;pointer-events:none;transition:opacity .8s;text-align:center}
+#aiuto{position:fixed;left:16px;right:16px;top:calc(72px + env(safe-area-inset-top,0px));color:#fff;text-shadow:0 0 4px #000,0 0 4px #000;font-size:23px;pointer-events:none;transition:opacity .8s;text-align:center}
 #firma{margin:10px 0 4px;text-align:center;color:var(--voce)}
 #stato{margin:6px 0;color:var(--voce);font-size:17px}
 #torna{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));width:60px;height:48px;display:grid;place-items:center}
 #torna::before{content:"";width:34px;height:5px;background:var(--chiaro);opacity:.5}
 #torna[hidden]{display:none}
+#alto{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));display:flex;justify-content:flex-end;pointer-events:none}
+#alto>*{pointer-events:auto}#frase{flex:1;margin-right:8px;display:flex}#frase[hidden]{display:none}
+#testo{flex:1;width:100%;height:46px;padding:0 10px;background:rgba(13,6,14,.72);border:2px solid var(--segno);color:#fff;font-size:20px;user-select:text;-webkit-user-select:text;-webkit-appearance:none;appearance:none}
+#testo::placeholder{color:var(--voce);opacity:1}
+#rec{padding:0 14px;background:rgba(13,6,14,.72);border:2px solid #e0303c;color:#fff}
+#rec::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#e0303c;margin-right:8px}
+#rec[aria-pressed=true]{background:#e0303c}#rec[aria-pressed=true]::before{background:#fff;border-radius:0}
+#rec[hidden],#video[hidden]{display:none}
+#video{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));background:var(--nero);border:2px solid var(--segno);padding:10px 14px}
+#video p{margin:0 0 8px}#video div{display:grid;grid-template-columns:2fr 1fr;gap:6px}
+#salva{background:var(--acceso);color:var(--nero)}#butta{background:#1b1240}
+#copia{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 @media(orientation:landscape){#sotto{left:auto;width:min(400px,50vw)}#pannello{max-height:calc(100vh - 66px)}}
 </style></head><body>
 <canvas id="tela" aria-label="Uscita del video-synth. Trascina con le dita per suonarlo"></canvas>
 <p id="aiuto">Un dito piega e accende. Due dita ingrandiscono e girano.<br>Un tocco secco dà un colpo.</p>
 <div id="sotto">
  <div id="pannello" hidden>
-  <h2>immagine, fino a due insieme</h2><div class="g" id="figure"></div>
+  <h2>immagine, fino a due insieme</h2><div class="g" id="figure"></div><div id="mie"><button id="mia" hidden aria-pressed="false">la mia</button><button id="importa">importa foto o video</button><input id="file" type="file" accept="image/*,video/*" hidden></div>
   <h2>colori</h2><div class="g" id="colori"></div>
   <h2>segnale</h2><div id="manopole"></div><p id="stato"></p><p id="firma">Analog AI, di Dino Esposito</p>
  </div>
  <div id="barra"><button id="muta">muta</button><button id="solo" aria-pressed="true">da solo</button><button id="apri" aria-expanded="false" aria-controls="pannello">comandi</button><button id="nascondi">nascondi</button></div>
 </div>
+<div id="alto"><form id="frase"><input id="testo" type="text" maxlength="160" autocomplete="off" autocapitalize="off" enterkeyhint="go" placeholder="scrivi: mare di notte, lento" aria-label="Descrivi l'immagine"></form><button id="rec" aria-pressed="false">rec</button></div>
+<div id="video" role="status" hidden><p id="peso"></p><div><button id="salva">salva video</button><button id="butta">butta</button></div></div>
 <button id="torna" hidden aria-label="Mostra i comandi"></button>
 
 <script id="vs" type="x-shader">attribute vec2 a;varying vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}</script>
@@ -67,8 +82,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:34px;border:0;border-radiu
 <!-- Primo passaggio: le figure, i colori e il feedback, a bassa risoluzione -->
 <script id="scena" type="x-shader">precision highp float;
 varying vec2 uv;
-uniform sampler2D prima;uniform vec2 ris;uniform float dt;
-uniform int chi[3];uniform float peso[3];uniform vec4 seme[3];uniform float fase[3];
+uniform sampler2D prima,foto;uniform float aspetto;uniform vec2 ris;uniform float dt;
+uniform int chi[4];uniform float peso[4];uniform vec4 seme[4];uniform float fase[4];
 uniform vec3 dita[5];uniform float luce[5];
 uniform vec3 col[4];
 uniform float grande,piega,scia,zoom,giro,bande,ond,colpo;
@@ -142,6 +157,12 @@ vec4 sagome(vec2 p,vec4 s,float f){
     ombra=max(ombra,ss(.006,-.006,d));filo=max(filo*smoothstep(-.02,.0,d),exp(-abs(d)*55.));}
   v=mix(v,.03,ombra)+filo*.75;
   return vec4(vec3(v),0.);}
+// foto o video dal telefono: riempie lo schermo, respira piano e si specchia ai bordi
+vec4 mia(vec2 p,vec4 s,float f){
+  vec2 e=ris/min(ris.x,ris.y);float a=max(e.y,e.x/aspetto);
+  p=p*(.93+.05*sin(f*.13))+.025*vec2(sin(f*.17+s.x*6.),cos(f*.11));
+  vec2 q=1.-abs(mod(p/vec2(a*aspetto,a)+.5,2.)-1.);
+  vec3 c=texture2D(foto,q).rgb;return vec4((c-.5)*1.15+.5,.55);}
 vec3 tinta(float l){l=clamp(l,0.,1.);
   l=mix(l,.5-.5*cos(l*9.42),bande);
   vec3 c=mix(col[0],col[1],smoothstep(0.,.38,l));c=mix(c,col[2],smoothstep(.3,.68,l));return mix(c,col[3],smoothstep(.62,1.,l));}
@@ -154,10 +175,10 @@ void main(){
     ac+=luce[i]*exp(-dot(d,d)*900.);}
   p/=grande;
   vec4 c=vec4(0.);
-  for(int i=0;i<3;i++){if(chi[i]<0||peso[i]<.004)continue;
+  for(int i=0;i<4;i++){if(chi[i]<0||peso[i]<.004)continue;
     vec4 s=seme[i],k;float f=fase[i];
     if(chi[i]==0)k=omega(p,s,f);else if(chi[i]==1)k=moire(p,s,f);else if(chi[i]==2)k=pasta(p,s,f);
-    else if(chi[i]==3)k=varco(p,s,f);else if(chi[i]==4)k=mercurio(p,s,f);else k=sagome(p,s,f);
+    else if(chi[i]==3)k=varco(p,s,f);else if(chi[i]==4)k=mercurio(p,s,f);else if(chi[i]==5)k=sagome(p,s,f);else k=mia(p,s,f);
     // entra per luminanza: prima i chiari, poi tutto
     float w=peso[i],e=1.-w*1.4;c=mix(c,k,smoothstep(e,e+.4,clamp(lum(k.rgb),0.,1.)));}
   float l=lum(c.rgb);vec3 v=mix(tinta(l),c.rgb,c.a*.75);
@@ -211,12 +232,12 @@ const avviso=t=>{const a=document.getElementById('aiuto');a.textContent=t;a.styl
 addEventListener('error',e=>e.message&&avviso('Il synth si è fermato. Mandami questa scritta: '+e.message.slice(0,220)));
 const $=i=>document.getElementById(i),tela=$('tela'),OPZ={alpha:false,antialias:false},gl=tela.getContext('webgl',OPZ)||tela.getContext('experimental-webgl',OPZ)||tela.getContext('webgl2',OPZ);
 const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const FIGURE=['omega','moiré','pasta','varco','mercurio','sagome'];
+const FIGURE=['omega','moiré','pasta','varco','mercurio','sagome'],MIA=6; // MIA: la foto o il video importato
 // ombra, mezzi bassi, mezzi alti, luci
 const COLORI={omega:['#0a0414','#4a0d3c','#3c4cf5','#e4d9ff'],pasta:['#07031a','#d8162c','#18b6d8','#ffe9d0'],sera:['#12040a','#7a1638','#ff6a2a','#ffe3a8'],
  tubo:['#02060c','#0c3a66','#33a6d8','#eafcff'],acido:['#0d0420','#5b17b8','#9ad62e','#f7ffc4'],cenere:['#050406','#3a3540','#a49cae','#fbf6ff']};
 const MANOPOLE={grandezza:.5,velocità:.45,piega:.3,scia:.55,bande:.15,fili:.5,sfasa:.2,strappo:.15,caso:.5};
-const st={figure:[0],colori:'omega',m:{...MANOPOLE},solo:true};
+const st={figure:[0],colori:'omega',m:Object.assign({},MANOPOLE),solo:true,testo:''};
 const ca=(a,b)=>a+Math.random()*(b-a),tra=(v,a,b,c)=>v<.5?a+(b-a)*v*2:b+(c-b)*(v*2-1),tieni=(v,a,b)=>Math.min(b,Math.max(a,v));
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 
@@ -224,12 +245,11 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 let strati=[];
 const nasce=(id,meta)=>({id,w:0,meta,f:ca(0,200),s:[Math.random(),Math.random(),Math.random(),Math.random()]});
 function componi(rinnova){
-  const [a,b]=st.figure,vivi=strati.slice(-1);
+  const [a,b]=st.figure;let vivi=strati.slice(-2); // quello che si vede resta sotto finche il nuovo non lo copre
   if(rinnova||!strati.some(s=>s.id===a&&s.meta===1))vivi.push(nasce(a,1));
-  else{const x=strati.find(s=>s.id===a&&s.meta===1);vivi.splice(0,9,x);}
+  else{const x=strati.find(s=>s.id===a&&s.meta===1);vivi=[x].concat(strati.filter(s=>s!==x&&s.w>.001).slice(-1));vivi.forEach(s=>{if(s!==x)s.meta=0;});}
   strati=vivi;
   if(b!=null)strati.push(nasce(b,ca(.4,.62)));
-  else strati.forEach(s=>{if(s.meta<1)s.meta=0;});
 }
 // ---- deriva: ogni valore cammina da solo verso mete a caso, senza mai ripetersi
 const derive={};
@@ -266,38 +286,157 @@ function mostra(){
   for(const b of $('figure').children)premi(b,st.figure.includes(+b.dataset.i));
   for(const b of $('colori').children)premi(b,b.dataset.n===st.colori);
   for(const r of $('manopole').querySelectorAll('input')){const v=Math.round(st.m[r.dataset.n]*100);r.value=v;r.style.setProperty('--v',v+'%');r.parentNode.lastChild.value=v;}
-  premi($('solo'),st.solo);
+  premi($('mia'),st.figure.includes(MIA));premi($('solo'),st.solo);
   try{localStorage.setItem('analogai-tascabile',JSON.stringify(st));}catch(_){}
 }
-$('figure').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+// ---- foto e video importati: restano dove sono, sul telefono. L'app li legge e basta, non li copia e non li manda a nessuno
+let media=null;
+function importa(file){
+  const url=URL.createObjectURL(file),video=/^video/.test(file.type)||/\.(mov|mp4|m4v|webm)$/i.test(file.name),el=document.createElement(video?'video':'img'),c=document.createElement('canvas');
+  let fatto=false;const male=()=>{if(fatto)return;fatto=true;URL.revokeObjectURL(url);nota('Questo file non si apre. Prova con una foto JPG o un video MP4.');};
+  const pronta=(w,h)=>{if(fatto)return;if(!w||!h)return male();fatto=true;
+    if(media){if(media.video)media.el.pause();media.el.removeAttribute('src');URL.revokeObjectURL(media.url);}
+    const k=Math.min(1,(video?640:1280)/Math.max(w,h));c.width=Math.max(2,Math.round(w*k));c.height=Math.max(2,Math.round(h*k));
+    media={el,url,video,c,x:c.getContext('2d',{alpha:false}),nuova:true,ult:0};
+    if(!video){media.x.drawImage(el,0,0,c.width,c.height);el.removeAttribute('src');URL.revokeObjectURL(url);}
+    $('mia').hidden=false;st.figure=[MIA];componi(true);prossima=ca(18,42);mostra();nota(video?'Il video ora passa nel synth, senza audio.':'La foto ora passa nel synth.');};
+  el.onerror=male;
+  if(video){el.muted=true;el.playsInline=true;el.setAttribute('muted','');el.setAttribute('playsinline','');el.preload='auto';
+    el.onloadeddata=()=>{pronta(el.videoWidth,el.videoHeight);};
+    el.onended=()=>{el.currentTime=Math.random()*el.duration*.7;el.play().catch(()=>{});}; // non riparte mai dallo stesso punto
+    el.src=url;el.play().catch(()=>{});setTimeout(male,12000);}
+  else{el.onload=()=>pronta(el.naturalWidth,el.naturalHeight);el.src=url;}
+}
+function carica(){ // porta alla scheda grafica solo i fotogrammi nuovi, e solo se si vedono
+  const usa=strati.some(s=>s.id===MIA),v=media.el;
+  if(media.video){if(!usa){if(!v.paused)v.pause();return;}if(v.paused&&!v.ended)v.play().catch(()=>{});
+    const n=performance.now();if(v.readyState<2||(!media.nuova&&(n-media.ult<32||v.currentTime===media.t)))return;media.ult=n;media.t=v.currentTime;media.x.drawImage(v,0,0,media.c.width,media.c.height);}
+  else if(!media.nuova)return;
+  media.nuova=false;gl.activeTexture(gl.TEXTURE1);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,media.c);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.activeTexture(gl.TEXTURE0);
+}
+$('importa').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importa(f);};
+$('mia').onclick=()=>accosta(MIA);
+$('figure').onclick=e=>{const b=e.target.closest('button');if(b)accosta(+b.dataset.i);};
+function accosta(i){
   if(st.figure.includes(i)){if(st.figure.length>1)st.figure=st.figure.filter(x=>x!==i);else return componi(true);}
   else st.figure=[...st.figure,i].slice(-2);
-  componi(false);prossima=ca(25,50);mostra();};
+  componi(false);prossima=ca(25,50);mostra();}
 $('colori').onclick=e=>{const b=e.target.closest('button');if(b){st.colori=b.dataset.n;mostra();}};
 $('manopole').oninput=e=>{st.m[e.target.dataset.n]=e.target.value/100;mostra();};
 const pesca=(a,no)=>{const b=a.filter(x=>x!==no);return b[Math.floor(Math.random()*b.length)];};
-function muta(){const tutte=FIGURE.map((_,i)=>i),a=pesca(tutte,st.figure[0]);
-  st.figure=Math.random()<.45?[a,pesca(tutte,a)]:[a];st.colori=pesca(Object.keys(COLORI),st.colori);componi(true);prossima=ca(18,42);mostra();}
+// ---- parole: guidano figura, colori e segnale. Tutto sul telefono, senza rete. Ogni voce: inizi di parola > effetto
+// figure: 0 omega 1 moiré 2 pasta 3 varco 4 mercurio 5 sagome. g grandezza v velocità p piega s scia b bande l fili f sfasa t strappo c caso
+const PAROLE=`sol sole soli solar sun star stell pianet planet mond luna lune lunar moon omega eclis astr>f0
+spaz space cosm univers galas galax cielo ciel sky orizzont horizon alb dawn desert montagn mountain paesagg landscape>f0
+cerch circle circol anell ring onda onde wave waves geometr ipno hypno moir occhi occhio eye griglia grid pattern ottic optic>f1
+pasta barr bar bars righ stripe color colour pop arcade tv televis segnale signal grafic neon citta city>f2
+varco porta door tunnel corridoi corridor strada road viaggi travel vol fly kubrick odissea infinit portal luce light velocit>f3
+mare sea ocean acqua water liquid liquido fium river mercuri metal lava magma fuoc fire fiamm flame nuvol cloud nebb fog fum smoke piogg rain fluid sogn dream bosc forest alber tree fior flower>f4
+person people person uom uomo man men donn woman women figur figura figure folla crowd sagom silhouet corp body bodies omin volt fac face testa head fantasm ghost umano human solitudin lonel>f5
+nott night blu blue lavanda viola violet purple bordeaux omega spaz cosm galas malincon mister mystery>comega
+ross red ciano cyan magenta rosa pink pasta pop neon color colour>cpasta
+sol sole solar sun tramont sunset fuoc fire fiamm flame lava magma arancio aranci orange cald warm sera evening oro gold deserto desert autunn autumn>csera
+mare sea ocean acqua water azzurr ghiacc ice fredd cold tubo tv televis piogg rain fium river cielo sky inverno winter cristal alb dawn>ctubo
+acid verd green giall yellow tossic toxic bosc forest alber tree alien elettric electric psichedel psychedel>cacido
+bianc white ner nero nera neri nere black grigi grey gray cener ash nebb fog fum smoke fantasm ghost mercuri metal luna moon horror vecchi old>ccenere
+lent slow calm pace peace quiet dolc soft sospes tranquil>v-.3c-.2t-.1
+veloc fast rapid corr run frenet furi rage energ caos chaos danz dance>v+.3c+.25
+ferm still static immobil>v-.42c-.4
+grand big huge enorm giant gigant vicin close>g+.28
+piccol small tiny lontan far minuscol>g-.28
+tant tanti tante molti molte many folla crowd fitt dense>g-.2
+storto ondeggi ondul liquid fluid mare sea psichedel psychedel wobbl piega sogn dream>p+.3
+dritt straight geometr rigid pulit clean nitid sharp>p-.25s-.2t-.12f-.12
+scia scie trail feedback infinit eco echo memori memory fantasm ghost ipno hypno>s+.25
+crt fili vhs analog monitor television retro vecchi old>l+.3f+.15
+glitch rott broken disturb noise rumor strapp horror paur fear inquiet disturbant vhs interfer>t+.4f+.25
+pioggia rain>t+.12l+.2
+band bande acid psichedel psychedel contorn outline>b+.35
+minimal vuot empty silenzi silence>c-.2s-.15g+.12`.split('\n').map(r=>{const[p,e]=r.split('>');return{p:p.split(' '),e};});
+const LETTERE={g:'grandezza',v:'velocità',p:'piega',s:'scia',b:'bande',l:'fili',f:'sfasa',t:'strappo',c:'caso'};
+const VUOTE=new Set('il lo la i gli le un uno una di del dello della dei degli delle da dal dalla in nel nella nei su sul sulla con per tra fra e ed o a al alla ai alle che è come più molto poco the an of and in on with at to from very like is mi voglio vorrei fammi fai fare immagine immagini image picture'.split(' '));
+let guida=null;
+function leggi(t){
+  const semplice=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,''),parole=t.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+  const g={f:[],c:[],m:{}},si=[],no=[];let nega=false;
+  for(const w of parole){if(['senza','non','niente','no','without','not'].includes(w)){nega=true;continue;}if(VUOTE.has(w))continue;
+    const z=semplice(w);let lungo=0;const trovate=[];
+    for(const v of PAROLE)for(const p of v.p){const vale=p.length<4?z===p||(z.length===p.length+1&&/[aeios]$/.test(z)&&z.startsWith(p)):z.startsWith(p);if(vale){trovate.push([p.length,v.e]);lungo=Math.max(lungo,p.length);break;}}
+    if(!trovate.length){no.push(w);nega=false;continue;}
+    si.push(nega?'senza '+w:w);
+    for(const[,e]of trovate){if(/^f\d/.test(e)){if(!nega&&!g.f.includes(+e[1]))g.f.push(+e[1]);}
+      else if(COLORI[e.slice(1)]){if(!nega)g.c.push(e.slice(1));}
+      else for(const x of e.match(/[a-z][+-][.\d]+/g))g.m[LETTERE[x[0]]]=(g.m[LETTERE[x[0]]]||0)+(nega?-1:1)*parseFloat(x.slice(1));}
+    nega=false;}
+  return{g,si,no};}
+function ascolta(t){
+  st.testo=t.trim();if(!st.testo){guida=null;muta();return nota('Senza parole: il synth va libero.');}
+  const{g,si,no}=leggi(st.testo);if(!si.length){st.testo='';guida=null;mostra();return nota('Non conosco: '+no.join(', ')+'. Prova con mare, sole, folla, tunnel, notte, lento, vhs.');}
+  guida=g;for(const n in MANOPOLE)st.m[n]=tieni(MANOPOLE[n]+(g.m[n]||0),0,1);
+  muta();nota('Seguo: '+si.join(', ')+'.'+(no.length?' Non conosco: '+no.join(', ')+'.':''));}
+$('frase').onsubmit=e=>{e.preventDefault();$('testo').blur();ascolta($('testo').value);};
+// con un prompt attivo le immagini nuove restano dentro le sue parole
+function muta(){const tutte=FIGURE.map((_,i)=>i),F=guida&&guida.f,C=guida&&guida.c;
+  if(st.figure.includes(MIA)&&media)st.figure=F&&F.length?[MIA,pesca(F)]:Math.random()<.5?[MIA,pesca(tutte)]:[MIA]; // la foto resta la base
+  else if(F&&F.length){const a=F.length>1?pesca(F,st.figure[0]):F[0],altre=F.filter(x=>x!==a);st.figure=altre.length?[a,pesca(altre)]:[a];}
+  else{const a=pesca(tutte,st.figure[0]);st.figure=Math.random()<.45?[a,pesca(tutte,a)]:[a];}
+  st.colori=C&&C.length?pesca(C.filter(x=>C.filter(y=>y===x).length===Math.max(...C.map(y=>C.filter(z=>z===y).length)))):pesca(Object.keys(COLORI),st.colori);componi(true);prossima=ca(18,42);mostra();}
 $('muta').onclick=()=>{muta();colpo=calmo?0:.6;};
 $('solo').onclick=()=>{st.solo=!st.solo;prossima=ca(18,42);mostra();};
 $('apri').onclick=()=>{const p=$('pannello');p.hidden=!p.hidden;premi($('apri'),!p.hidden);$('apri').setAttribute('aria-expanded',!p.hidden);$('aiuto').style.opacity=0;};
-$('nascondi').onclick=()=>{$('sotto').style.display='none';$('torna').hidden=false;$('aiuto').style.opacity=0;};
-$('torna').onclick=()=>{$('sotto').style.display='';$('torna').hidden=true;};
+$('nascondi').onclick=()=>{$('sotto').style.display='none';$('torna').hidden=false;$('rec').hidden=!reg;$('frase').hidden=true;$('aiuto').style.opacity=0;};
+$('torna').onclick=()=>{$('sotto').style.display='';$('torna').hidden=true;$('rec').hidden=!$('video').hidden;$('frase').hidden=!$('video').hidden;};
 if(gl)setTimeout(()=>$('aiuto').style.opacity=0,9000);
 
 try{const v=JSON.parse(localStorage.getItem('analogai-tascabile'));
-  if(v){const f=(v.figure||[]).filter(i=>FIGURE[i]).slice(0,2);if(f.length)st.figure=f;if(COLORI[v.colori])st.colori=v.colori;st.solo=v.solo!==false;
+  if(v){const f=(v.figure||[]).filter(i=>FIGURE[i]).slice(0,2);if(f.length)st.figure=f;if(COLORI[v.colori])st.colori=v.colori;st.solo=v.solo!==false;if(typeof v.testo==='string'&&v.testo){st.testo=v.testo.slice(0,160);guida=leggi(st.testo).g;$('testo').value=st.testo;}
     for(const n in MANOPOLE)if(v.m&&v.m[n]>=0&&v.m[n]<=1)st.m[n]=v.m[n];}}catch(_){}
 let prossima=ca(18,35);const tinte=COLORI[st.colori].map(rgb);
 componi(true);strati.forEach(s=>s.w=s.meta);mostra();
 
+// ---- registrazione: solo l'immagine, senza comandi. Un minuto al massimo, per non riempire la memoria del telefono
+let reg=null,film=null,spegni=0;
+const MASSIMO=60,nota=t=>{avviso(t);clearTimeout(spegni);spegni=setTimeout(()=>$('aiuto').style.opacity=0,7000);};
+const TIPO=window.MediaRecorder&&MediaRecorder.isTypeSupported&&HTMLCanvasElement.prototype.captureStream?['video/mp4;codecs=avc1.42E01F','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)):null;
+const NIENTE="Qui l'app non può registrare. Usa la registrazione schermo dal Centro di Controllo, dopo aver toccato nascondi.";
+function registra(){
+  if(!TIPO)return nota(NIENTE);
+  try{const k=720/Math.min(tela.width,tela.height),c=document.createElement('canvas');c.id='copia';c.width=Math.round(tela.width*k/2)*2;c.height=Math.round(tela.height*k/2)*2;document.body.appendChild(c);
+    const x=c.getContext('2d',{alpha:false});x.fillRect(0,0,c.width,c.height);
+    const m=new MediaRecorder(c.captureStream(30),{mimeType:TIPO,videoBitsPerSecond:8e6}),pezzi=[];
+    const io=reg={c,x,m,da:performance.now(),ult:0};
+    m.ondataavailable=e=>{if(e.data&&e.data.size)pezzi.push(e.data);};
+    m.onerror=()=>ferma();
+    m.onstop=()=>{m.stream.getTracks().forEach(t=>t.stop());c.width=c.height=1;c.remove();if(reg===io)reg=null;riposo();
+      const b=new Blob(pezzi,{type:TIPO.split(';')[0]});if(b.size<5000)return nota('La registrazione è venuta vuota. '+NIENTE);
+      const d=new Date(),z=n=>String(n).padStart(2,'0');
+      film=new File([b],`analog-ai-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.${TIPO.includes('mp4')?'mp4':'webm'}`,{type:b.type});
+      $('peso').textContent=`Video pronto, ${(b.size/1e6).toFixed(1)} MB`;$('video').hidden=false;$('rec').hidden=$('frase').hidden=true;};
+    m.start();premi($('rec'),true);$('rec').textContent='0:00';$('aiuto').style.opacity=0;
+  }catch(e){const c=$('copia');if(c)c.remove();reg=null;riposo();nota(NIENTE);}
+}
+function ferma(){if(reg&&reg.m.state!=='inactive')reg.m.stop();}
+function riposo(){premi($('rec'),false);$('rec').textContent='rec';$('frase').hidden=$('rec').hidden=$('sotto').style.display==='none'||!$('video').hidden;}
+function copiaQuadro(){const n=performance.now(),r=reg;if(n-r.ult<30)return;r.ult=n;
+  const k=Math.max(r.c.width/tela.width,r.c.height/tela.height),w=tela.width*k,h=tela.height*k;r.x.drawImage(tela,(r.c.width-w)/2,(r.c.height-h)/2,w,h);
+  const s=Math.floor((n-r.da)/1000),t='0:'+String(Math.min(s,59)).padStart(2,'0');if($('rec').textContent!==t)$('rec').textContent=t;if(s>=MASSIMO)ferma();}
+$('rec').onclick=()=>reg?ferma():registra();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)ferma();});
+const via=()=>{film=null;$('video').hidden=true;riposo();};
+$('butta').onclick=via;
+$('salva').onclick=()=>{if(!film)return;const d={files:[film]};
+  if(navigator.canShare&&navigator.canShare(d))navigator.share(d).then(via).catch(e=>{if(e.name!=='AbortError')scarica();});else scarica();};
+function scarica(){const a=document.createElement('a'),u=URL.createObjectURL(film);a.href=u;a.download=film.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);nota('Se il video non compare tra i download, tocca di nuovo salva video.');}
 // ---- macchina
 let A,B,FB=[],giroFB=0,qualita=2,cambiata=true,semplice=false,quadri=0,alSecondo=0;
 const LATI=[260,340,430],DPR=[1,1.5,2];
 function programma(id){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,'vs'],[gl.FRAGMENT_SHADER,id]]){const h=gl.createShader(t);gl.shaderSource(h,$(s).textContent.trim());gl.compileShader(h);
     if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h);}
   gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);const u={};return{p,u:n=>n in u?u[n]:u[n]=gl.getUniformLocation(p,n)};}
-function accendi(){A=programma('scena');try{B=programma(semplice?'liscio':'tubo');}catch(_){semplice=true;B=programma('liscio');}FB=[];cambiata=true;
+function accendi(){A=programma('scena');try{B=programma(semplice?'liscio':'tubo');}catch(_){semplice=true;B=programma('liscio');}FB=[];cambiata=true;if(media)media.nuova=true;
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);gl.activeTexture(gl.TEXTURE0);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);}
 function misura(){if(!innerWidth||!innerHeight)return;cambiata=false;const d=Math.min(devicePixelRatio||1,DPR[qualita]);tela.width=Math.round(innerWidth*d);tela.height=Math.round(innerHeight*d);
   const k=LATI[qualita]/Math.min(innerWidth,innerHeight),w=Math.round(innerWidth*k),h=Math.round(innerHeight*k);if(FB.length&&w===W&&h===H)return;W=w;H=h;
@@ -317,15 +456,16 @@ function passo(dt){
   // gli strati salgono; quando quello pieno copre tutto, sotto si spegne
   for(const s of strati){const x=s.meta>0&&s.meta<1?tieni(s.meta+D('peso',.35),.2,.85):s.meta;s.w+=tieni(x-s.w,-dt*.45,dt*.45);s.f+=dt*vel;}
   let pieno=-1;strati.forEach((s,i)=>{if(s.meta===1&&s.w>=.999)pieno=i;});if(pieno>0)strati.splice(0,pieno);
-  strati=strati.filter(s=>s.meta>0||s.w>.001);if(strati.length>3)strati.splice(0,strati.length-3);
+  strati=strati.filter(s=>s.meta>0||s.w>.001);if(strati.length>4)strati.splice(0,strati.length-4);
   const verso=COLORI[st.colori].map(rgb),kc=1-Math.exp(-dt*1.6);tinte.forEach((c,i)=>c.forEach((_,j)=>c[j]+=(verso[i][j]-c[j])*kc));
   for(const p of pos){const k=1-Math.exp(-dt*14);if(p.id!==null){p.x+=(p.mx-p.x)*k;p.y+=(p.my-p.y)*k;p.z+=(1-p.z)*(1-Math.exp(-dt*7));p.l=Math.max(.12,p.l*Math.exp(-dt*5));}else{p.z*=Math.exp(-dt*1.5);p.l*=Math.exp(-dt*8);}}
   if(dita.size<2){zoomDito*=Math.exp(-dt*.12);giroDito*=Math.exp(-dt*.12);}
   colpo*=Math.exp(-dt/.28);
   const F=dt*60,scia=tra(V('scia',.4),0,.93,.988);
-  gl.useProgram(A.p);gl.viewport(0,0,W,H);
+  if(media)carica();
+  gl.useProgram(A.p);gl.viewport(0,0,W,H);gl.uniform1i(A.u('foto'),1);gl.uniform1f(A.u('aspetto'),media?media.c.width/media.c.height:1);
   const a=FB[giroFB],b=FB[giroFB^=1];gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.bindTexture(gl.TEXTURE_2D,a.t);
-  const f=(P,n,v)=>gl.uniform1f(P.u(n),v),tre=[0,1,2].map(i=>strati[i]);
+  const f=(P,n,v)=>gl.uniform1f(P.u(n),v),tre=[0,1,2,3].map(i=>strati[i]);
   gl.uniform2f(A.u('ris'),W,H);
   gl.uniform1iv(A.u('chi'),tre.map(s=>s?s.id:-1));gl.uniform1fv(A.u('peso'),tre.map(s=>s?s.w:0));gl.uniform4fv(A.u('seme'),piano(tre.map(s=>s?s.s:[0,0,0,0])));gl.uniform1fv(A.u('fase'),tre.map(s=>s?s.f:0));
   gl.uniform3fv(A.u('dita'),piano(pos.map(p=>[p.x,p.y,p.z])));gl.uniform1fv(A.u('luce'),pos.map(p=>p.l>.01?p.l:0));gl.uniform3fv(A.u('col'),piano(tinte));
@@ -337,8 +477,9 @@ function passo(dt){
   f(B,'colpo',colpo);f(B,'t1',t1);f(B,'t2',t2);f(B,'neve',.07);gl.uniform2f(B.u('centro'),.5+D('cx',.9),.5+D('cy',.9));
   gl.uniform3f(B.u('blu'),tinte[2][0]*.5+.05,tinte[2][1]*.5+.08,tinte[2][2]*.6+.4);
   gl.drawArrays(gl.TRIANGLES,0,3);
+  if(reg)copiaQuadro();
   if(++quadri===40&&!semplice&&nero()){semplice=true;B=programma('liscio');}
-  if(quadri%60===0&&!$('pannello').hidden)$('stato').textContent=`versione 3, WebGL ${window.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext?2:1}, ${alSecondo||'?'} quadri al secondo, ${W}x${H}${semplice?', monitor semplice':''}`;
+  if(quadri%60===0&&!$('pannello').hidden)$('stato').textContent=`versione 4, WebGL ${window.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext?2:1}, ${alSecondo||'?'} quadri al secondo, ${W}x${H}${semplice?', monitor semplice':''}`;
 }
 // se il monitor esce tutto nero anche se sotto l'immagine c'e, si passa a quello semplice
 function nero(){const p=new Uint8Array(4),luce=(w,h)=>{let s=0;for(let i=1;i<8;i++)for(let j=1;j<8;j++){gl.readPixels(w*i>>3,h*j>>3,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);s+=p[0]+p[1]+p[2];}return s;};
@@ -351,7 +492,7 @@ function giraf(t){requestAnimationFrame(giraf);if(gl.isContextLost()){ultimo=0;r
   passo(Math.min(ms/1000,.05));}
 if(!gl){$('aiuto').textContent='Qui la grafica 3D (WebGL) è spenta e il synth non può partire. Scrivimi se vedi questa frase.';}
 else{accendi();tela.addEventListener('webglcontextlost',e=>e.preventDefault());tela.addEventListener('webglcontextrestored',accendi);
-  window.synth={st,passo,componi,muta,mostra,ferma:0};requestAnimationFrame(giraf);
+  window.synth={leggi,ascolta,st,passo,componi,muta,mostra,ferma:0};requestAnimationFrame(giraf);
   setTimeout(()=>{if(!quadri)avviso('Il synth non riesce a partire qui. Apri il link in Safari.');},4000);}
 }</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body></html>
