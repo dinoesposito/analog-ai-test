@@ -36,6 +36,7 @@ h2{font:inherit;color:var(--voce);margin:8px 0 3px}
 .g button{background:#1b1240;min-height:44px}
 .g button[aria-pressed=true]{background:var(--chiaro)}
 #mie{display:flex;gap:4px;margin-top:4px}#mie button{flex:1;min-height:44px;background:#1b1240}#mie #importa{flex:2;border:2px solid var(--segno)}#mie button[aria-pressed=true]{background:var(--chiaro)}#mie [hidden]{display:none}
+.mus{display:flex;gap:10px;margin-top:4px}.mus button{flex:2;min-height:44px;background:#1b1240}.mus button[aria-pressed=true]{background:var(--chiaro)}#livelli{flex:1;display:flex;gap:4px;height:44px}#livelli i{flex:1;background:var(--acceso);transform:scaleY(.03);transform-origin:bottom}
 #colori button{position:relative;padding-bottom:10px;overflow:hidden}
 #colori i{position:absolute;left:0;right:0;bottom:0;height:9px}
 .k{display:grid;grid-template-columns:112px minmax(0,1fr) 32px;gap:10px;align-items:center}
@@ -68,6 +69,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:34px;border:0;border-radiu
 <div id="sotto">
  <div id="pannello" hidden>
   <h2>immagine, fino a due insieme</h2><div class="g" id="figure"></div><div id="mie"><button id="mia" hidden aria-pressed="false">la mia</button><button id="importa">importa foto o video</button><input id="file" type="file" accept="image/*,video/*" hidden></div>
+  <div class="mus"><button id="orecchio" aria-pressed="false">ascolta la musica</button><span id="livelli" aria-hidden="true"><i></i><i></i><i></i></span></div>
   <h2>colori</h2><div class="g" id="colori"></div>
   <h2>segnale</h2><div id="manopole"></div><p id="stato"></p><p id="firma">Analog AI, di Dino Esposito</p>
  </div>
@@ -395,6 +397,42 @@ try{const v=JSON.parse(localStorage.getItem('analogai-tascabile'));
 let prossima=ca(18,35);const tinte=COLORI[st.colori].map(rgb);
 componi(true);strati.forEach(s=>s.w=s.meta);mostra();
 
+// ---- musica dal microfono: bassi, medi, alti e cassa. Il suono si misura e basta, non viene salvato ne mandato
+// le soglie sono quelle di ascolto.py sul Mac, fatte per non scambiare il fruscio di una stanza per musica
+let musica=null;const LIV={b:0,m:0,a:0,cassa:0,colpi:0};
+const BANDE=[['b',45,170,.88,.94],['m',200,2200,.40,.60],['a',3000,14000,.22,.45]];
+function orecchio(M,dt){
+  M.an.getFloatFrequencyData(M.dati);M.ora+=dt;
+  for(const B of M.bande){let q=0;for(let i=B.da;i<=B.a;i++)q+=Math.pow(10,Math.max(-140,M.dati[i])/10);
+    const e=Math.sqrt(q/(B.a-B.da+1));
+    B.picco=Math.max(e,B.picco*Math.exp(-dt/8));B.fondo=B.fondo===null||e<B.fondo?e:B.fondo+(e-B.fondo)*(1-Math.exp(-dt/6));
+    const amp=B.picco-B.fondo;let v=0;if(B.picco>2e-6&&amp>B.picco*.05)v=Math.min(1,Math.pow(Math.max(0,(e-B.fondo)/amp),1.3)*1.8);
+    B.calmo+=(v-B.calmo)*(1-Math.exp(-dt/1.5));
+    const vero=tieni((amp/Math.max(B.picco,1e-12)-B.basso)/(B.alto-B.basso),0,1);v=B.calmo+(v-B.calmo)*vero;
+    const p=LIV[B.n];LIV[B.n]=v<p?Math.max(v,p*Math.exp(-dt/.15)):p+(v-p)*.75;B.e=e;}
+  // la cassa sale di colpo rispetto a 45 millesimi prima, il fruscio no
+  const b=M.bande[0],m=M.bande[1];M.storia.push([M.ora,b.e]);while(M.storia.length>2&&M.storia[1][0]<=M.ora-.045)M.storia.shift();
+  const salto=Math.max(0,b.e-M.storia[0][1]);M.salti.push(salto);if(M.salti.length>90)M.salti.shift();
+  const media=M.salti.reduce((x,y)=>x+y,0)/M.salti.length;
+  if(M.salti.length>20&&b.picco-b.fondo>b.picco*.92&&salto>media*1.8&&salto>b.picco*.42&&b.e>b.picco*.55&&b.picco>m.picco*1.3&&b.picco>2e-6&&M.ora-M.colpo>.28){M.colpo=M.ora;LIV.cassa=1;LIV.colpi++;}
+}
+function zitto(){const M=musica;musica=null;if(M){M.st.getTracks().forEach(t=>t.stop());M.ctx.close().catch(()=>{});}LIV.b=LIV.m=LIV.a=0;premi($('orecchio'),false);$('orecchio').textContent='ascolta la musica';for(const i of $('livelli').children)i.style.transform='scaleY(.03)';}
+let chiede=false;
+$('orecchio').onclick=()=>{
+  if(musica)return zitto();if(chiede)return;
+  const AC=window.AudioContext||window.webkitAudioContext,md=navigator.mediaDevices;
+  if(!AC||!md||!md.getUserMedia)return nota('Qui il microfono non è disponibile: il synth va senza musica.');
+  const ctx=new AC();if(ctx.resume)ctx.resume();chiede=true;$('orecchio').textContent='aspetto il permesso';
+  md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(st=>{chiede=false;
+    const an=ctx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0;ctx.createMediaStreamSource(st).connect(an);if(ctx.resume)ctx.resume();
+    const hz=ctx.sampleRate/2048;musica={ctx,st,an,dati:new Float32Array(an.frequencyBinCount),ora:0,colpo:-9,storia:[],salti:[],
+      bande:BANDE.map(([n,da,a,basso,alto])=>({n,da:Math.max(1,Math.round(da/hz)),a:Math.min(1023,Math.round(a/hz)),basso,alto,picco:0,fondo:null,calmo:0,e:0}))};
+    st.getTracks()[0].onended=zitto;premi($('orecchio'),true);$('orecchio').textContent='ascolto, tocca per smettere';
+    nota('Ascolto dal microfono. Metti la musica da una cassa o da un altro telefono.');
+  }).catch(e=>{chiede=false;ctx.close().catch(()=>{});$('orecchio').textContent='ascolta la musica';
+    nota(e.name==='NotAllowedError'?'Il microfono è bloccato. Consentilo da Impostazioni, Privacy e sicurezza, Microfono, oppure riapri l\'app e tocca Consenti.':'Il microfono non parte: '+e.name);});
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)zitto();});
 // ---- registrazione: solo l'immagine, senza comandi. Un minuto al massimo, per non riempire la memoria del telefono
 let reg=null,film=null,spegni=0;
 const MASSIMO=60,nota=t=>{avviso(t);clearTimeout(spegni);spegni=setTimeout(()=>$('aiuto').style.opacity=0,7000);};
@@ -460,7 +498,8 @@ function passo(dt){
   const verso=COLORI[st.colori].map(rgb),kc=1-Math.exp(-dt*1.6);tinte.forEach((c,i)=>c.forEach((_,j)=>c[j]+=(verso[i][j]-c[j])*kc));
   for(const p of pos){const k=1-Math.exp(-dt*14);if(p.id!==null){p.x+=(p.mx-p.x)*k;p.y+=(p.my-p.y)*k;p.z+=(1-p.z)*(1-Math.exp(-dt*7));p.l=Math.max(.12,p.l*Math.exp(-dt*5));}else{p.z*=Math.exp(-dt*1.5);p.l*=Math.exp(-dt*8);}}
   if(dita.size<2){zoomDito*=Math.exp(-dt*.12);giroDito*=Math.exp(-dt*.12);}
-  colpo*=Math.exp(-dt/.28);
+  colpo*=Math.exp(-dt/.28);LIV.cassa*=Math.exp(-dt/.16);
+  if(musica){orecchio(musica,dt);ond+=dt*LIV.m*2.2;if(!$('pannello').hidden)[LIV.b,LIV.m,LIV.a].forEach((v,i)=>$('livelli').children[i].style.transform=`scaleY(${Math.max(.03,v).toFixed(2)})`);}
   const F=dt*60,scia=tra(V('scia',.4),0,.93,.988);
   if(media)carica();
   gl.useProgram(A.p);gl.viewport(0,0,W,H);gl.uniform1i(A.u('foto'),1);gl.uniform1f(A.u('aspetto'),media?media.c.width/media.c.height:1);
@@ -469,17 +508,17 @@ function passo(dt){
   gl.uniform2f(A.u('ris'),W,H);
   gl.uniform1iv(A.u('chi'),tre.map(s=>s?s.id:-1));gl.uniform1fv(A.u('peso'),tre.map(s=>s?s.w:0));gl.uniform4fv(A.u('seme'),piano(tre.map(s=>s?s.s:[0,0,0,0])));gl.uniform1fv(A.u('fase'),tre.map(s=>s?s.f:0));
   gl.uniform3fv(A.u('dita'),piano(pos.map(p=>[p.x,p.y,p.z])));gl.uniform1fv(A.u('luce'),pos.map(p=>p.l>.01?p.l:0));gl.uniform3fv(A.u('col'),piano(tinte));
-  f(A,'grande',tra(V('grandezza',.35),.35,1,2.6));f(A,'piega',tra(V('piega',.5),0,.8,2.6));f(A,'bande',V('bande',.5));f(A,'ond',ond);f(A,'colpo',colpo);
-  f(A,'scia',Math.pow(scia,F));f(A,'zoom',Math.pow(Math.exp(-zoomDito-.006-D('zoom',.022)-colpo*.03),F));f(A,'giro',(giroDito+D('giro',.022))*F);
+  f(A,'grande',tra(V('grandezza',.35),.35,1,2.6)*(1+LIV.b*.12+LIV.cassa*.1));f(A,'piega',tra(tieni(V('piega',.5)+LIV.m*.18,0,1),0,.8,2.6));f(A,'bande',V('bande',.5));f(A,'ond',ond);f(A,'colpo',colpo);
+  f(A,'scia',Math.pow(scia,F));f(A,'zoom',Math.pow(Math.exp(-zoomDito-.006-D('zoom',.022)-colpo*.03-LIV.cassa*.02),F));f(A,'giro',(giroDito+D('giro',.022))*F);
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.useProgram(B.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,tela.width,tela.height);gl.bindTexture(gl.TEXTURE_2D,b.t);
-  gl.uniform2f(B.u('ris'),tela.width,tela.height);f(B,'px',tela.width/innerWidth);f(B,'fili',V('fili',.35)*1.5);f(B,'sfasa',V('sfasa',.35));f(B,'strappo',Math.pow(V('strappo',.3),1.5)*2);
+  gl.uniform2f(B.u('ris'),tela.width,tela.height);f(B,'px',tela.width/innerWidth);f(B,'fili',V('fili',.35)*1.5+LIV.a*.35);f(B,'sfasa',tieni(V('sfasa',.35)+LIV.a*.3,0,1));f(B,'strappo',Math.pow(V('strappo',.3),1.5)*2);
   f(B,'colpo',colpo);f(B,'t1',t1);f(B,'t2',t2);f(B,'neve',.07);gl.uniform2f(B.u('centro'),.5+D('cx',.9),.5+D('cy',.9));
   gl.uniform3f(B.u('blu'),tinte[2][0]*.5+.05,tinte[2][1]*.5+.08,tinte[2][2]*.6+.4);
   gl.drawArrays(gl.TRIANGLES,0,3);
   if(reg)copiaQuadro();
   if(++quadri===40&&!semplice&&nero()){semplice=true;B=programma('liscio');}
-  if(quadri%60===0&&!$('pannello').hidden)$('stato').textContent=`versione 4, WebGL ${window.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext?2:1}, ${alSecondo||'?'} quadri al secondo, ${W}x${H}${semplice?', monitor semplice':''}`;
+  if(quadri%60===0&&!$('pannello').hidden)$('stato').textContent=`versione 5, WebGL ${window.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext?2:1}, ${alSecondo||'?'} quadri al secondo, ${W}x${H}${semplice?', monitor semplice':''}`;
 }
 // se il monitor esce tutto nero anche se sotto l'immagine c'e, si passa a quello semplice
 function nero(){const p=new Uint8Array(4),luce=(w,h)=>{let s=0;for(let i=1;i<8;i++)for(let j=1;j<8;j++){gl.readPixels(w*i>>3,h*j>>3,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);s+=p[0]+p[1]+p[2];}return s;};
@@ -492,7 +531,7 @@ function giraf(t){requestAnimationFrame(giraf);if(gl.isContextLost()){ultimo=0;r
   passo(Math.min(ms/1000,.05));}
 if(!gl){$('aiuto').textContent='Qui la grafica 3D (WebGL) è spenta e il synth non può partire. Scrivimi se vedi questa frase.';}
 else{accendi();tela.addEventListener('webglcontextlost',e=>e.preventDefault());tela.addEventListener('webglcontextrestored',accendi);
-  window.synth={leggi,ascolta,st,passo,componi,muta,mostra,ferma:0};requestAnimationFrame(giraf);
+  window.synth={LIV,orecchio:dt=>{if(musica)orecchio(musica,dt);},leggi,ascolta,st,passo,componi,muta,mostra,ferma:0};requestAnimationFrame(giraf);
   setTimeout(()=>{if(!quadri)avviso('Il synth non riesce a partire qui. Apri il link in Safari.');},4000);}
 }</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body></html>
