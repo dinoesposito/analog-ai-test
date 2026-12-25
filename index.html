@@ -54,6 +54,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:34px;border:0;border-radiu
 #alto>*{pointer-events:auto}#frase{flex:1;margin-right:8px;display:flex}#frase[hidden]{display:none}
 #testo{flex:1;width:100%;height:46px;padding:0 10px;background:rgba(13,6,14,.72);border:2px solid var(--segno);color:#fff;font-size:20px;user-select:text;-webkit-user-select:text;-webkit-appearance:none;appearance:none}
 #testo::placeholder{color:var(--voce);opacity:1}
+#gira{padding:0 14px;margin-right:8px;background:rgba(13,6,14,.72);border:2px solid var(--segno);color:#fff}#gira[hidden],#frase[hidden]~#gira{display:none}
 #rec{padding:0 14px;background:rgba(13,6,14,.72);border:2px solid #e0303c;color:#fff}
 #rec::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#e0303c;margin-right:8px}
 #rec[aria-pressed=true]{background:#e0303c}#rec[aria-pressed=true]::before{background:#fff;border-radius:0}
@@ -70,13 +71,13 @@ input[type=range]::-moz-range-thumb{width:14px;height:34px;border:0;border-radiu
  <div id="pannello" hidden>
   <h2>immagine, fino a due insieme</h2><div class="g" id="figure"></div><div id="mie"><button id="mia" hidden aria-pressed="false">la mia</button><button id="cose" hidden aria-pressed="false">oggetti</button><button id="importa">importa foto o video</button><input id="file" type="file" accept="image/*,video/*" hidden></div>
   <div class="mus"><button id="infinito" aria-pressed="false">zoom infinito</button><button id="orecchio" aria-pressed="false">ascolta la musica</button><span id="livelli" aria-hidden="true"><i></i><i></i><i></i></span></div>
-  <div class="mus"><button id="camera" aria-pressed="false">fotocamera</button><button id="volta" hidden>passa a quella davanti</button></div>
+  <div class="mus"><button id="dietro" aria-pressed="false">fotocamera dietro</button><button id="davanti" aria-pressed="false">fotocamera davanti</button></div>
   <h2>colori</h2><div class="g" id="colori"></div>
   <h2>segnale</h2><div id="manopole"></div><p id="stato"></p><p id="firma">Analog AI, di Dino Esposito</p>
  </div>
  <div id="barra"><button id="muta">muta</button><button id="solo" aria-pressed="true">da solo</button><button id="apri" aria-expanded="false" aria-controls="pannello">comandi</button><button id="nascondi">nascondi</button></div>
 </div>
-<div id="alto"><form id="frase"><input id="testo" type="text" maxlength="160" autocomplete="off" autocapitalize="off" enterkeyhint="go" placeholder="scrivi: automobile di notte" aria-label="Descrivi l'immagine"></form><button id="rec" aria-pressed="false">rec</button></div>
+<div id="alto"><form id="frase"><input id="testo" type="text" maxlength="160" autocomplete="off" autocapitalize="off" enterkeyhint="go" placeholder="scrivi: automobile di notte" aria-label="Descrivi l'immagine"></form><button id="gira" hidden aria-label="Passa dalla fotocamera dietro a quella davanti, o viceversa">gira</button><button id="rec" aria-pressed="false">rec</button></div>
 <div id="video" role="status" hidden><p id="peso"></p><div><button id="salva">salva video</button><button id="butta">butta</button></div></div>
 <button id="torna" hidden aria-label="Mostra i comandi"></button>
 
@@ -2965,14 +2966,14 @@ function carica(){ // porta alla scheda grafica solo i fotogrammi nuovi, e solo 
 }
 // ---- fotocamera dal vivo: passa nel synth al posto della foto. Le immagini restano sul telefono e si spegne quando l'app va sotto
 let vista=null,davanti=false,turno=0;
-const etichette=()=>{premi($('camera'),!!vista);$('camera').textContent=vista?'fotocamera accesa, tocca per spegnere':'fotocamera';$('volta').hidden=!vista;$('volta').textContent=davanti?'passa a quella dietro':'passa a quella davanti';};
+const etichette=attesa=>{for(const[id,si]of[['dietro',!davanti],['davanti',davanti]]){premi($(id),!!vista&&si);$(id).textContent=attesa&&si?'aspetto la fotocamera':(vista&&si?'spegni ':'fotocamera ')+id;}$('gira').hidden=!vista;};
 function chiudi(){turno++;const v=vista;vista=null;if(v){if(v.flusso)v.flusso.getTracks().forEach(t=>{t.onended=null;t.stop();});v.el.srcObject=null;v.el.remove();}if(media)media.viva=false;etichette();}
 function spegniCamera(testo){ // l'ultimo quadro resta fermo sotto finche l'immagine nuova non lo copre
   chiudi();$('mia').hidden=true;st.figure=st.figure.filter(x=>x!==MIA);if(st.figure.some(x=>x!==OGG)){componi();mostra();}else muta();if(testo)nota(testo);}
 function apriCamera(){
   const md=navigator.mediaDevices;if(!md||!md.getUserMedia)return nota('Qui la fotocamera non è disponibile.');
   const mio=++turno,prima=vista;if(prima&&prima.flusso){prima.flusso.getTracks().forEach(t=>{t.onended=null;t.stop();});prima.flusso=null;} // l'iPhone ne tiene accesa una alla volta
-  $('camera').textContent='aspetto la fotocamera';
+  etichette(true);
   md.getUserMedia({audio:false,video:{facingMode:{ideal:davanti?'user':'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}}).then(flusso=>{
     if(mio!==turno||document.hidden){flusso.getTracks().forEach(t=>t.stop());if(mio===turno){if(vista)spegniCamera();else etichette();}return;}
     const el=prima?prima.el:document.createElement('video');
@@ -2998,8 +2999,8 @@ function riprendi(){ // un fotogramma dalla fotocamera. Tra davanti e dietro sfu
   if(!st.figure.includes(MIA)){st.figure=guida&&guida.o.length?[MIA,OGG]:[MIA];componi(true);prossima=ca(18,42);mostra();}
   return true;
 }
-$('camera').onclick=()=>vista?spegniCamera('Fotocamera spenta.'):apriCamera();
-$('volta').onclick=()=>{davanti=!davanti;apriCamera();};
+const scegli=d=>{if(vista&&davanti===d)return spegniCamera('Fotocamera spenta.');davanti=d;apriCamera();};
+$('dietro').onclick=()=>scegli(false);$('davanti').onclick=()=>scegli(true);$('gira').onclick=()=>scegli(!davanti);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&vista)spegniCamera();});
 $('importa').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importa(f);};
@@ -3238,7 +3239,7 @@ function passo(dt){
   gl.drawArrays(gl.TRIANGLES,0,3);
   if(reg)copiaQuadro();
   if(++quadri===40&&!semplice&&nero()){semplice=true;B=programma('liscio');}
-  if(quadri%60===0&&!$('pannello').hidden)$('stato').textContent=`versione 7, WebGL ${window.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext?2:1}, ${alSecondo||'?'} quadri al secondo, ${W}x${H}${semplice?', monitor semplice':''}`;
+  if(quadri%60===0&&!$('pannello').hidden)$('stato').textContent=`versione 8, WebGL ${window.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext?2:1}, ${alSecondo||'?'} quadri al secondo, ${W}x${H}${semplice?', monitor semplice':''}`;
 }
 // se il monitor esce tutto nero anche se sotto l'immagine c'e, si passa a quello semplice
 function nero(){const p=new Uint8Array(4),luce=(w,h)=>{let s=0;for(let i=1;i<8;i++)for(let j=1;j<8;j++){gl.readPixels(w*i>>3,h*j>>3,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);s+=p[0]+p[1]+p[2];}return s;};
