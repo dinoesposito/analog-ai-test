@@ -35,7 +35,7 @@ h2{font:inherit;color:var(--voce);margin:8px 0 3px}
 .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .g button{background:#1b1240;min-height:44px}
 .g button[aria-pressed=true]{background:var(--chiaro)}
-#mie{display:flex;gap:4px;margin-top:4px}#mie button{flex:1;min-height:44px;background:#1b1240}#mie #importa{flex:2;border:2px solid var(--segno)}#mie button[aria-pressed=true]{background:var(--chiaro)}#mie [hidden]{display:none}
+#figure button:last-child{grid-column:1/-1}#mie{display:flex;gap:4px;margin-top:4px}#mie button{flex:1;min-height:44px;background:#1b1240}#mie #importa{flex:2;border:2px solid var(--segno)}#mie button[aria-pressed=true]{background:var(--chiaro)}#mie [hidden]{display:none}
 .mus{display:flex;gap:10px;margin-top:4px}.mus button{flex:2;min-height:44px;background:#1b1240}.mus [hidden]{display:none}.mus button[aria-pressed=true]{background:var(--chiaro)}#livelli{flex:1;display:flex;gap:4px;height:44px}#livelli i{flex:1;background:var(--acceso);transform:scaleY(.03);transform-origin:bottom}
 #colori button{position:relative;padding-bottom:10px;overflow:hidden}
 #colori i{position:absolute;left:0;right:0;bottom:0;height:9px}
@@ -97,6 +97,7 @@ float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
 float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
+vec2 gira(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x+s*p.y,c*p.y-s*p.x);}
 // ogni figura: rgb = segnale, a = quanto tiene i colori suoi
 vec4 omega(vec2 p,vec4 s,float f){
   vec2 c=vec2(sin(f*.13+s.x*6.)*.22,.18+cos(f*.1+s.y*6.)*.28);
@@ -149,18 +150,140 @@ vec4 mercurio(vec2 p,vec4 s,float f){
   float w=fbm(p*1.4+q*2.6+f*.07);
   float v=.5+.5*sin(w*(17.+9.*s.w)+f*.5);v=mix(v,pow(max(v,0.),5.)*1.3,.55);
   return vec4(vec3(v*(.35+q.x)),0.);}
+// una persona intera, alta 1 e centrata in zero: cammina, a volte alza le braccia. Distanza dal bordo
+float osso(vec2 p,vec2 a,vec2 b,float ra,float rb){vec2 d=b-a;p-=a;float h=clamp(dot(p,d)/dot(d,d),0.,1.);return length(p-d*h)-mix(ra,rb,h);}
+float fondi(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float persona(vec2 q,vec4 s,float f){
+  float passo=f*(.9+.5*s.y)+s.z*6.,w=sin(passo),e=cos(passo),su=ss(.35,.95,sin(f*.13+s.y*6.)),su2=ss(.45,.95,sin(f*.11+s.z*6.)),largo=.9+.3*s.z;
+  q.y-=.008*abs(w);q.x+=.012*sin(passo)*q.y;
+  float d=osso(q,vec2(0.,.25),vec2(.004*w,.03),.083*largo,.066*largo);
+  d=fondi(d,osso(q,vec2(-.075,.305),vec2(.075,.305),.032,.032),.05);
+  d=fondi(d,osso(q,vec2(0.,.33),vec2(.006,.4),.027,.027),.03);
+  d=fondi(d,length((q-vec2(.008+.008*w,.425))*vec2(1.18,.95))-.056,.018);
+  if(s.y>.45)d=fondi(d,osso(q,vec2(-.002,.44),vec2(-.012-.01*w,.33),.058,.05),.03); // capelli lunghi
+  for(int i=0;i<2;i++){float l=i==0?-1.:1.,m=w*l,a=i==0?su:su2;
+    vec2 g=vec2(l*(.05+.012*abs(e))+m*.035,-.225+.02*max(m,0.)),t=vec2(l*.058+m*.075-.01,-.465+.035*max(e*l,0.));
+    d=fondi(d,osso(q,vec2(l*.038,.02),g,.056*largo,.036),.025);
+    d=min(d,osso(q,g,t,.035,.02));d=fondi(d,osso(q,t,t+vec2(.035*l,-.014),.018,.013),.02);
+    vec2 o=vec2(l*.1,.3),k=mix(vec2(l*.135-m*.02,.16),vec2(l*.19,.37),a),n=mix(vec2(l*.14-m*.055,.02),vec2(l*.16+.02*w,.52),a);
+    d=fondi(d,osso(q,o,k,.03,.023),.025);d=min(d,osso(q,k,n,.023,.016));d=min(d,length(n+vec2(0.,mix(-.02,.02,a))-q)-.02);}
+  return d;}
+// il segnale analogico: persona viola col bordo acceso, verde acido sopra e rosa sotto, righe che si trascinano di lato
 vec4 sagome(vec2 p,vec4 s,float f){
-  float y=p.y+.09*sin(p.x*3.+f*.4)+.12*(fbm(p*1.8+f*.12)-.5);
-  float v=.42+.4*sin(y*(9.+14.*s.x)-f*.7);v*=.4+.6*smoothstep(-.9,.5,p.y);
-  float ombra=0.,filo=0.;
-  for(int i=0;i<3;i++){float k=float(i),t=1.15-.22*k;
-    vec2 c=vec2(sin(f*(.07+.02*k)+s.y*6.+k*2.1)*.42,-.5+.13*k+.02*sin(f*.5+k*2.)),q=(p-c)/t;
-    float testa=length((q-vec2(.012*sin(f*.4+k),.27))*vec2(1.12,.95))-.13;
-    vec2 b=abs(q-vec2(0.,-1.2))-vec2(.03,1.);float sp=length(max(b,0.))+min(max(b.x,b.y),0.)-.27;
-    float h=clamp(.5+.5*(sp-testa)/.12,0.,1.),d=mix(sp,testa,h)-.12*h*(1.-h);
-    ombra=max(ombra,ss(.006,-.006,d));filo=max(filo*smoothstep(-.02,.0,d),exp(-abs(d)*55.));}
-  v=mix(v,.03,ombra)+filo*.75;
-  return vec4(vec3(v),0.);}
+  float meta=.5*ris.y/min(ris.x,ris.y),alta=meta*(1.45+.55*s.x);
+  float yb=p.y/meta,centro=.05+.35*sin(f*.09+s.x*6.);
+  float fascia=exp(-qu((yb-centro)/.33)),r=yb*(26.+14.*s.y)+f*.12;
+  float righe=n(vec2(r,f*.35)),taglio=ss(.52,.72,righe)*fascia;
+  float tira=(n(vec2(floor(r*2.),f*.5))-.5)*fascia;
+  vec2 u=p;u.x+=tira*.05+taglio*.05*sin(f*.7);
+  // fondo: tre masse di colore che si mescolano piano
+  vec2 g=vec2(u.x*mix(1.,.12,fascia*righe),p.y);
+  float m=fbm(g*1.9+vec2(f*.06,s.y*20.)),k=fbm(g*5.+vec2(-f*.09,s.z*20.)+m*1.5);
+  float alto=ss(-.25,.35,yb+.9*(m-.45)+.55*sin(f*.07+s.z*6.)*p.x);
+  vec3 c=mix(mix(vec3(.95,.3,.62),vec3(.78,.24,.1),ss(.1,-.75,yb+.5*(k-.5))),vec3(.04,.78,.16),alto);
+  c*=.45+.95*ss(.2,.75,k);c=mix(c,vec3(.02,.12,.09),.8*alto*ss(.5,.3,m));
+  // righe scure e chiare, sfrangiate da un lato
+  float sf=ss(.12,.4,p.x*(s.w>.5?1.:-1.)),fr=n(vec2(p.x*38.-f*3.,floor(r*2.)*7.));
+  c=mix(c,vec3(.13,.04,.2),taglio*.8);
+  c+=fascia*pow(n(vec2(r*2.1+9.,f*.4+p.x*.7)),5.)*2.2*mix(vec3(1.,.55,.8),vec3(1.,.9,.45),ss(-.1,.3,p.x+.2*m))*mix(1.,ss(.45,.6,fr)*1.5,sf);
+  // le persone
+  for(int i=0;i<2;i++){if(i==0&&fract(s.w*7.)<.55)continue; // a volte un'altra, piu lontana
+    float lon=i==0?.52:1.;vec4 z=i==0?s.wzyx:s;
+    vec2 o=vec2(sin(f*.085*(2.-lon)+z.y*6.)*(.32-.14*lon),-.03*alta+.03*sin(f*.1));if(i==0)o.x=-o.x*1.1;
+    vec2 q=(u-o)/(alta*lon);float d=persona(q,z,f);
+    float den=ss(.004,-.004,d),h=q.y+.08*(m-.5);
+    vec3 v=mix(vec3(.5,.14,1.),vec3(.88,.24,.95),ss(-.3,.05,h));v=mix(v,vec3(.86,.38,.6),ss(.05,.26,h));v=mix(v,vec3(.3,.13,.1),ss(.27,.42,h));
+    v*=.72+.5*k;v=mix(v,v*.45+vec3(.12,.02,.2),taglio*.7);
+    c=mix(c,v,den*(i==0?.85:1.));c+=vec3(.5,.1,.45)*exp(-max(d,0.)*28.)*.3*(1.-den);
+    c+=vec3(1.,.86,.72)*exp(-abs(d+.001)*170.)*(.35+.9*n(vec2(q.y*7.+f*.3,q.x*3.+z.x*9.)));}
+  // ogni tanto il segnale scambia i colori
+  if(s.z>.88)c=c.brg;else if(s.z>.76)c=c.gbr;
+  return vec4(c,1.15);}
+// ---- spazio: come nelle foto dei telescopi. Il volo tra le stelle c'e sempre, davanti passa un corpo celeste diverso
+vec3 calore(float t){return t<.5?mix(vec3(1.,.6,.36),vec3(1.,.95,.88),t*2.):mix(vec3(1.,.95,.88),vec3(.6,.74,1.),t*2.-1.);}
+vec3 stelle(vec2 p,float f){vec3 c=vec3(0.);
+  vec2 y=p*(27.+2.*sin(f*.02))+vec2(f*.05,3.),j=floor(y);float o=h1(j+11.);vec2 a=y-j-.5-.3*vec2(sin(o*83.),cos(o*47.));c+=step(.45,o)*(.12+.5*qu(fract(o*29.)))*exp(-dot(a,a)*95.)*calore(fract(o*53.)); // polvere di stelle lontane
+  for(int i=0;i<4;i++){float k=float(i),x=f*.028+k*.25,e=fract(x),z=11.*exp(-e*2.3);
+    vec2 q=p*z+vec2(k*17.3,floor(x)*7.7+k*5.),id=floor(q);float h=h1(id+k*3.);if(h<.5)continue;
+    vec2 d=(q-id-.5-.32*vec2(sin(h*91.),cos(h*57.)))/z;float g=fract(h*37.),l=dot(d,d),b=.25+.75*g*g*g;
+    float v=b*4e-6*(.6+e)/(l+3e-6);if(g>.86)v+=.7*(exp(-abs(d.x)*420.-abs(d.y)*46.)+exp(-abs(d.y)*420.-abs(d.x)*46.));
+    v*=smoothstep(0.,.2,e)*(1.-smoothstep(.8,1.,e))*ss(.5,.4,max(abs(q.x-id.x-.5),abs(q.y-id.y-.5)));
+    c+=v*calore(fract(h*61.));}
+  return c;}
+vec3 galassia(vec2 d,vec4 s,float f,vec3 c){
+  d=gira(d,s.y*6.+.05*sin(f*.1));d.y/=.34+.6*s.z;d*=.95-.18*sin(f*.07);
+  float r=length(d)+.0001,a=atan(d.y,d.x),w=f*.07;vec2 u=gira(d,w);
+  float g=fbm(u*7.+s.w*20.),g2=fbm(u*19.+4.),fa=2.*a-6.2*log(r+.02)+2.*w+1.6*(g-.5);
+  float br=.5+.5*cos(fa),po=.5+.5*cos(fa+1.1),disco=exp(-r*4.6)*ss(1.1,.5,r);
+  vec3 v=vec3(.5,.64,1.)*br*br*(.25+1.5*g2)*disco*3.2+vec3(.8,.66,.55)*disco*.55;
+  v+=vec3(1.,.25,.42)*ss(.6,.74,g2)*br*disco*3.;
+  v*=1.-.8*po*po*ss(.42,.62,g)*ss(.03,.12,r);
+  v+=vec3(1.,.82,.55)*(exp(-r*r*190.)*1.5+exp(-r*13.)*.75);
+  return c*(1.-.6*disco)+v;}
+vec3 sfera(vec2 d,float r){float l=dot(d,d)/(r*r);return vec3(d/r,sqrt(max(1.-l,0.)));}
+vec3 luceSole(vec4 s,float f){float a=s.y*6.+f*.03;return normalize(vec3(cos(a),.35*sin(a*1.3),.45));}
+vec3 gassoso(vec2 d,vec4 s,float f,vec3 c){
+  bool an=s.w>.4;float R=an?.21+.03*s.z:.34+.1*s.z;d=gira(d,.5-s.z+.06*sin(f*.08));
+  vec3 e=sfera(d,R),L=luceSole(s,f);float l=length(d)/R,den=ss(1.015,.985,l),lat=e.y+(an?.22*e.z:0.),lon=atan(e.x,e.z+.001)+f*.09;
+  float t=fbm(vec2(lon*2.4,lat*9.)+s.y*9.),b=n(vec2(lat*8.+(t-.5)*1.3,s.y*40.)),b2=n(vec2(lat*21.+(t-.5)*2.2,s.x*70.+3.));
+  vec3 v=mix(vec3(.62,.36,.2),vec3(.96,.86,.68),b);v=mix(v,vec3(.83,.6,.42),b2*.55);
+  if(!an){float m=length(vec2(sin((lon-f*.02)*.5+s.z*6.)*2.2,(lat+.32)*4.6));v=mix(v,vec3(.8,.28,.14),ss(.62,.35,m)*(.6+.6*t));}
+  else v=mix(v,vec3(.93,.8,.56),.45);
+  if(fract(s.w*5.)>.68)v=mix(vec3(.1,.24,.75),vec3(.5,.82,.95),b*.8+b2*.2); // un gigante di ghiaccio
+  float g=max(dot(e,L),0.);v*=(.012+1.15*g)*(.55+.45*e.z);
+  c=mix(c,v,den);c+=vec3(.9,.75,.55)*exp(-max(l-1.,0.)*16.)*.16*(1.-den);
+  if(an){vec2 q=vec2(d.x,d.y/.3)/R;float r=length(q),x=ss(1.24,1.3,r)*ss(2.32,2.25,r);
+    if(x>0.){float gr=.35+.65*n(vec2(r*26.,3.))*(.7+.5*n(vec2(r*90.,1.)));gr*=1.-.93*ss(1.93,1.96,r)*ss(2.05,2.02,r);gr*=mix(.45,1.,ss(1.45,1.55,r));
+      float lungo=dot(q,-normalize(L.xy)),largo=abs(q.x*L.y-q.y*L.x)/length(L.xy);
+      float om=ss(0.,.3,lungo)*ss(1.08,.9,largo),davanti=d.y<0.?1.:1.-den;
+      c=mix(c,vec3(.94,.83,.66)*gr*(1.-.93*om),x*davanti*min(1.,gr*1.5));}}
+  return c;}
+vec3 roccioso(vec2 d,vec4 s,float f,vec3 c){
+  float R=.33+.12*s.z;d=gira(d,.4*(s.y-.5));vec3 e=sfera(d,R),L=luceSole(s,f);float l=length(d)/R,den=ss(1.012,.988,l),g=dot(e,L);
+  vec2 u=vec2(atan(e.x,e.z+.001)+f*.055,e.y*1.35);
+  float t=fbm(u*2.3+s.y*30.),k=fbm(u*8.+t*2.),giorno=ss(-.08,.35,g);vec3 v,ar;
+  if(s.w<.42){ // un mondo d'acqua
+    float te=ss(.5,.53,t+.12*(k-.5)),nu=ss(.48,.72,fbm(u*vec2(2.6,4.2)+vec2(f*.02,8.)+1.7*(fbm(u*2.+f*.02)-.5)));
+    v=mix(vec3(.015,.09,.3)+vec3(1.,.9,.7)*pow(max(dot(reflect(-L,e),vec3(0.,0.,1.)),0.),24.)*.8,mix(vec3(.12,.27,.1),vec3(.55,.42,.24),ss(.4,.65,k)),te);
+    v=mix(v,vec3(.95),max(nu,ss(.78,.9,abs(e.y)+.2*(k-.5))));ar=vec3(.3,.58,1.);
+  }else if(s.w<.7){v=mix(vec3(.4,.15,.07),vec3(.9,.48,.26),ss(.25,.7,t*.6+k*.45));v=mix(v,vec3(.96,.92,.88),ss(.86,.93,abs(e.y)+.12*(k-.5)));ar=vec3(.85,.5,.35)*.5;}
+  else{ // una luna: mari scuri e crateri
+    v=vec3(.62,.6,.57)*mix(.5,1.05,ss(.36,.56,t))*(.75+.5*k);
+    for(int i=0;i<2;i++){vec2 q=u*(i==0?3.2:7.),id=floor(q);float h=h1(id+7.);vec2 z=q-id-.5-.18*vec2(sin(h*40.),cos(h*70.));float r=length(z)/(.12+.16*h);
+      v*=1.+(.75*dot(z/(length(z)+.01),-L.xy)*ss(1.1,.8,r)*ss(.2,.8,r)+.35*exp(-qu((r-1.)*5.)))*step(.35,h);}
+    ar=vec3(0.);}
+  v*=.012+1.2*max(g,0.)*giorno;v+=ar*pow(1.-e.z,3.)*giorno*.9;
+  c=mix(c,v,den);return c+ar*exp(-max(l-1.,0.)*22.)*.7*(1.-den)*ss(-.3,.6,dot(normalize(d+.0001),L.xy));}
+vec3 soleVero(vec2 d,vec4 s,float f,vec3 c){
+  float R=.27+.13*s.z,l=length(d)/R,den=ss(1.01,.985,l);vec3 e=sfera(d,R);vec2 u=e.xy/(.55+.45*e.z)*3.+vec2(f*.05,s.y*20.),dir=d/(length(d)+.0001);
+  float g=fbm(u*2.4+f*.05),h=fbm(u*.8+g*1.2-f*.03),fi=abs(fbm(u*1.5+5.+g)-.5);
+  vec3 v=mix(vec3(.75,.13,.01),vec3(1.,.62,.12),ss(.25,.62,h*.6+g*.45));v=mix(v,vec3(1.,.95,.7),ss(.56,.76,h));v*=1.-.65*exp(-fi*34.)*ss(.5,.3,h);v*=.5+.62*e.z;
+  float x=max(l-1.,0.),ra=fbm(dir*3.2+vec2(s.y*9.,f*.06)),pr=n(dir*4.5+vec2(f*.07,s.z*30.));
+  vec3 co=vec3(1.,.42,.1)*(exp(-x*5.5)*.55+exp(-x*(2.+5.*ra))*ra*.8);
+  co+=vec3(1.,.22,.05)*ss(.62,.8,pr)*exp(-qu((x-.09*pr)*13.))*(.5+fbm(d*26.-f*.2))*1.5;
+  return mix(c+co,v*1.1,den);}
+vec3 nebulosa(vec2 p,vec4 s,float f,vec3 c){
+  p=p*(1.05+.12*sin(f*.06))+vec2(f*.012,s.y*30.);
+  vec2 w=vec2(fbm(p*1.6+f*.018),fbm(p*1.6+7.-f*.014));float g=fbm(p*2.3+w*2.2),k=fbm(p*5.5+w*3.+3.),t=ss(.34,.72,g);
+  vec3 a=vec3(.95,.16,.24),b=vec3(.1,.62,.72),o=vec3(1.,.72,.4);if(s.w>.5){a=vec3(.86,.45,.12);b=vec3(.05,.42,.55);o=vec3(1.,.88,.62);}if(s.w>.8){a=vec3(.62,.2,.8);b=vec3(.2,.4,1.);o=vec3(1.,.62,.8);}
+  vec3 v=mix(b,a,ss(.36,.6,w.x+.3*(k-.5)))*t*(.45+1.3*k);v+=o*ss(.58,.8,g*.75+k*.35)*1.3;
+  float sc=ss(.5,.62,fbm(p*2.+w*1.3+vec2(11.,2.)));v*=1.-.9*sc;v+=a*.5*exp(-abs(sc-.45)*9.)*t*.5; // colonne di polvere col bordo acceso
+  return c*(1.-.75*max(sc,t*.6))+v*1.15;}
+vec3 bucoNero(vec2 p,vec2 d,vec4 s,float f){
+  d=gira(d,.7*(s.y-.5));float R=.1+.04*s.z,l=length(d)+.0001;vec3 c=stelle(p-(d/l)*min(R*R*2.6/l,.5),f);
+  vec2 dir=d/l,g=gira(dir,-f*.35/(l*4.+.5));float ve=1.-.62*dir.x;
+  c+=(vec3(1.,.66,.32)*exp(-qu((l-R*1.62)/(R*.2)))*(.55+.7*n(g*6.))+vec3(1.,.9,.7)*exp(-qu((l-R*1.32)/(R*.045))))*ve; // la luce piegata attorno
+  c*=ss(R*1.22,R*1.3,l);
+  vec2 q=vec2(d.x,d.y/.17);float r=length(q)/R;vec2 u=gira(q/(r*R+.0001),f*1.6/(r+.6));
+  float di=ss(1.7,2.2,r)*ss(5.4,2.6,r)*(.35+1.1*n(u*3.+r*3.5)*n(vec2(r*7.,2.))+.5*n(vec2(r*15.,5.)));if(d.y>0.)di*=ss(R*1.22,R*1.34,l);
+  vec3 v=mix(vec3(1.,.36,.08),vec3(1.,.92,.75),ss(4.4,2.,r))*di*1.7*(1.-.6*q.x/(r*R+.0001));
+  return mix(c,v,min(1.,di*1.4));}
+vec4 spazio(vec2 p,vec4 s,float f){
+  float q=floor(s.x*5.999);vec2 d=p-vec2(sin(f*.06+s.y*6.)*.1,(.2-.12*s.z)*cos(f*.05+s.z*6.));d*=1.+.12*sin(f*.043+s.w*6.);vec3 c;
+  if(q>4.5)c=bucoNero(p,d,s,f);
+  else{c=stelle(p,f);
+    if(q<.5)c=galassia(d,s,f,c);else if(q<1.5)c=gassoso(d,s,f,c);else if(q<2.5)c=nebulosa(p,s,f,c);else if(q<3.5)c=soleVero(d,s,f,c);else c=roccioso(d,s,f,c);}
+  return vec4(c+.004,1.25);}
 // foto o video dal telefono: riempie lo schermo, respira piano e si specchia ai bordi
 vec4 mia(vec2 p,vec4 s,float f){
   vec2 e=ris/min(ris.x,ris.y);float a=max(e.y,e.x/aspetto);
@@ -171,7 +294,6 @@ vec4 mia(vec2 p,vec4 s,float f){
 vec4 casella(vec2 q,float n,float riga){
   if(max(abs(q.x),abs(q.y))>.49)return vec4(0.);
   return texture2D(cose,vec2((n+q.x+.5)/3.,(riga+q.y+.5)*.5));}
-vec2 gira(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x+s*p.y,c*p.y-s*p.x);}
 vec4 oggetti(vec2 p,vec4 s,float f){
   float riga=step(.5,s.w),quanti=max(1.,riga<.5?quante.x:quante.y);vec4 r=vec4(0.);
   if(s.x<.5||quanti>1.5&&s.x<.62){ // grandi, uno per ciascun oggetto, che girano piano nello spazio
@@ -191,11 +313,11 @@ vec4 oggetti(vec2 p,vec4 s,float f){
 vec4 strati(vec2 p,float liv){
   vec4 c=vec4(0.);
   for(int i=0;i<4;i++){if(chi[i]<0||peso[i]<.004)continue;
-    vec4 s=seme[i],k;float f=fase[i]+liv*7.;s.yz=fract(s.yz+liv*vec2(.618,.382));if(chi[i]!=7)s.xw=fract(s.xw+liv*vec2(.273,.541));
-    if(chi[i]==7){k=oggetti(p,s,f);float m=max(k.a*smoothstep(0.,.3,peso[i]),smoothstep(.88,1.,peso[i]));
+    vec4 s=seme[i],k;float f=fase[i]+liv*7.;s.yz=fract(s.yz+liv*vec2(.618,.382));if(chi[i]!=8)s.xw=fract(s.xw+liv*vec2(.273,.541));
+    if(chi[i]==8){k=oggetti(p,s,f);float m=max(k.a*smoothstep(0.,.3,peso[i]),smoothstep(.88,1.,peso[i]));
       vec3 t=k.rgb/max(k.a,.001);c.rgb*=1.-.5*smoothstep(0.,.5,peso[i]);c=mix(c,vec4(k.a>.01?t*1.08:vec3(0.),.8),m);continue;}
     if(chi[i]==0)k=omega(p,s,f);else if(chi[i]==1)k=moire(p,s,f);else if(chi[i]==2)k=pasta(p,s,f);
-    else if(chi[i]==3)k=varco(p,s,f);else if(chi[i]==4)k=mercurio(p,s,f);else if(chi[i]==5)k=sagome(p,s,f);else k=mia(p,s,f);
+    else if(chi[i]==3)k=varco(p,s,f);else if(chi[i]==4)k=mercurio(p,s,f);else if(chi[i]==5)k=sagome(p,s,f);else if(chi[i]==6)k=spazio(p,s,f);else k=mia(p,s,f);
     // entra per luminanza: prima i chiari, poi tutto
     float w=peso[i],e=1.-w*1.4;c=mix(c,k,smoothstep(e,e+.4,clamp(lum(k.rgb),0.,1.)));}
   return c;}
@@ -213,11 +335,10 @@ void main(){
   if(pixel>0.){float N=mix(130.,46.,pixel);p=(floor(p*N)+.5)/N;}
   // zoom infinito: dentro ogni immagine ne cresce un'altra. Quando la copre prende il suo posto, senza stacchi
   float n0=floor(infinito),e0=infinito-n0;vec4 c;
-  if(e0<.0005)c=strati(p,n0);
-  else{vec2 z=p-occhio;float g=exp(1.609*(e0-1.)),d=length(z);
+  bool fermo=e0<.0005;{vec2 z=p-occhio;float g=exp(1.609*(e0-1.)),d=length(z);
     float R=1.75*g*smoothstep(0.,.45,e0)*(1.+.16*sin(atan(z.y,z.x)*3.+n0*2.+infinito*2.)+.07*sin(atan(z.y,z.x)*7.-infinito*3.));
-    float m=1.-smoothstep(R*.72,R+.0001,d);c=vec4(0.);
-    if(m<.999)c=strati(occhio+gira(z,.22*e0)/exp(1.609*e0),n0);
+    float m=fermo?0.:1.-smoothstep(R*.72,R+.0001,d);c=vec4(0.);
+    if(m<.999)c=strati(fermo?p:occhio+gira(z,.22*e0)/exp(1.609*e0),n0);
     if(m>.001)c=mix(c,strati(occhio+gira(z,.22*(e0-1.))/g,n0+1.),m);}
   float l=lum(c.rgb);vec3 v=mix(tinta(l),c.rgb,c.a*.75);
   v+=mix(col[3],vec3(1.),.4)*ac;
@@ -2880,7 +3001,7 @@ const avviso=t=>{const a=document.getElementById('aiuto');a.textContent=t;a.styl
 addEventListener('error',e=>e.message&&avviso('Il synth si è fermato. Mandami questa scritta: '+e.message.slice(0,220)));
 const $=i=>document.getElementById(i),tela=$('tela'),OPZ={alpha:false,antialias:false},gl=tela.getContext('webgl',OPZ)||tela.getContext('experimental-webgl',OPZ)||tela.getContext('webgl2',OPZ);
 const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const FIGURE=['omega','moiré','pasta','varco','mercurio','sagome'],MIA=6,OGG=7; // OGG: gli oggetti nominati nel prompt. MIA: la foto o il video importato
+const FIGURE=['omega','moiré','pasta','varco','mercurio','sagome','spazio'],SPAZIO=6,MIA=7,OGG=8; // OGG: gli oggetti nominati nel prompt. MIA: la foto o il video importato
 // ombra, mezzi bassi, mezzi alti, luci
 const COLORI={omega:['#0a0414','#4a0d3c','#3c4cf5','#e4d9ff'],pasta:['#07031a','#d8162c','#18b6d8','#ffe9d0'],sera:['#12040a','#7a1638','#ff6a2a','#ffe3a8'],
  tubo:['#02060c','#0c3a66','#33a6d8','#eafcff'],acido:['#0d0420','#5b17b8','#9ad62e','#f7ffc4'],cenere:['#050406','#3a3540','#a49cae','#fbf6ff']};
@@ -2891,7 +3012,10 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 
 // ---- strati: ogni immagine nuova nasce sopra le altre, quindi non ci sono stacchi
 let strati=[];
-const nasce=(id,meta)=>({id,w:0,meta:id===OGG&&meta<1?.84:meta,f:ca(0,200),s:[id===OGG&&guida&&guida.tanti?.9:Math.random(),Math.random(),Math.random(),id===OGG?tavola.riga:Math.random()]});
+// lo spazio cambia ogni volta corpo celeste: 0 galassia 1 gigante gassoso 2 nebulosa 3 sole 4 mondo roccioso 5 buco nero
+let cielo=-1;function semi(){const C=guida&&guida.cosmo.length?guida.cosmo[Math.floor(Math.random()*guida.cosmo.length)]:null;
+  cielo=C?C[0]:pesca([0,1,2,3,4,5],cielo);return[(cielo+.5)/6,Math.random(),Math.random(),C&&C[1]!=null?C[1]:Math.random()];}
+const nasce=(id,meta)=>({id,w:0,meta:id===OGG&&meta<1?.84:meta,f:ca(0,200),s:id===SPAZIO?semi():[id===OGG&&guida&&guida.tanti?.9:Math.random(),Math.random(),Math.random(),id===OGG?tavola.riga:Math.random()]});
 function componi(rinnova){
   const [a,b]=st.figure;let vivi=strati.slice(-2); // quello che si vede resta sotto finche il nuovo non lo copre
   if(rinnova||!strati.some(s=>s.id===a&&s.meta===1))vivi.push(nasce(a,1));
@@ -3016,8 +3140,8 @@ $('manopole').oninput=e=>{st.m[e.target.dataset.n]=e.target.value/100;mostra();}
 const pesca=(a,no)=>{const b=a.filter(x=>x!==no);return b[Math.floor(Math.random()*b.length)];};
 // ---- parole: guidano figura, colori e segnale. Tutto sul telefono, senza rete. Ogni voce: inizi di parola > effetto
 // figure: 0 omega 1 moiré 2 pasta 3 varco 4 mercurio 5 sagome. g grandezza v velocità p piega s scia b bande l fili f sfasa t strappo c caso
-const PAROLE=`sol sole soli solar sun star stell pianet planet mond luna lune lunar moon omega eclis astr>f0
-spaz space cosm univers galas galax cielo ciel sky orizzont horizon alb dawn desert montagn mountain paesagg landscape>f0
+const PAROLE=`solar mond lunar omega eclis>f0
+cielo ciel sky orizzont horizon alb dawn desert montagn mountain paesagg landscape>f0
 cerch circle circol anell ring onda onde wave waves geometr ipno hypno moir occhi occhio eye griglia grid pattern ottic optic>f1
 pasta barr bar bars righ stripe color colour pop arcade tv televis segnale signal grafic neon citta city>f2
 varco porta door tunnel corridoi corridor strada road viaggi travel vol fly kubrick odissea infinit portal luce light velocit>f3
@@ -3044,7 +3168,10 @@ pioggia rain>t+.12l+.2
 band bande acid psichedel psychedel contorn outline>b+.35
 minimal vuot empty silenzi silence>c-.2s-.15g+.12`.split('\n').map(r=>{const[p,e]=r.split('>');return{p:p.split(' '),e};});
 const LETTERE={g:'grandezza',v:'velocità',p:'piega',s:'scia',b:'bande',l:'fili',f:'sfasa',t:'strappo',c:'caso'};
-const VUOTE=new Set('il lo la i gli le un uno una di del dello della dei degli delle da dal dalla in nel nella nei su sul sulla con per tra fra e ed o a al alla ai alle che è come più molto poco the an of and in on with at to from very like is mi voglio vorrei fammi fai fare immagine immagini image picture due tre quattro cinque sei sette otto nove dieci cento mille two three four five ten sopra sotto dentro fuori davanti dietro vicino mentre quando dove che chi sono era the under over inside'.split(' '));
+const VUOTE=new Set('nello negli nelle nell sullo sugli sulle sull allo agli all dallo dagli dalle dall dell il lo la i gli le un uno una di del dello della dei degli delle da dal dalla in nel nella nei su sul sulla con per tra fra e ed o a al alla ai alle che è come più molto poco the an of and in on with at to from very like is mi voglio vorrei fammi fai fare immagine immagini image picture due tre quattro cinque sei sette otto nove dieci cento mille two three four five ten sopra sotto dentro fuori davanti dietro vicino mentre quando dove che chi sono era the under over inside'.split(' '));
+// parole del cielo: portano nello spazio, sul corpo giusto. Il secondo numero sceglie la variante
+const COSMO=[[/^(galass|galax|andromed|lattea)/,0],[/^saturn/,1,.52],[/^(giove|jupiter)$/,1,.05],[/^(nettuno|neptune|urano|uranus)$/,1,.18],[/^(pianet|planet)/,1],[/^nebul/,2],[/^(sole|soli|sun|suns)$/,3],
+ [/^(terra|earth)$/,4,.2],[/^(marte|mars)$/,4,.55],[/^(luna|lune|moon|moons)$/,4,.9],[/^(buco|buchi|hole|holes)$/,5],[/^(spazi|space|cosm|univers|stell|star$|stars$|astr)/]];
 let guida=null;
 // ---- vocabolario: parola > disegni che il telefono possiede gia (gli emoji del sistema, non inclusi nell'app). Generato da prepara_parole.py
 const OGGETTI=new Map(),RADICI=new Map();
@@ -3067,23 +3194,25 @@ function metti(lista){ // la stessa parola puo avere piu disegni: ogni volta ne 
 if(document.fonts&&document.fonts.load)document.fonts.load('40px VT323').then(()=>{[0,1].forEach(r=>{if(tavola.dentro[r].some(o=>!o.d))disegna(r);});}).catch(()=>{});
 function leggi(t){
   const semplice=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,''),parole=t.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
-  const g={f:[],c:[],m:{},o:[],x:0,z:/zoom/i.test(t),tanti:false},si=[],no=[],scritte=[];let nega=false;
+  const g={f:[],c:[],m:{},o:[],cosmo:[],x:0,z:/zoom/i.test(t),tanti:false},si=[],no=[],scritte=[];let nega=false;
   for(const w of parole){if(['senza','non','niente','no','without','not'].includes(w)){nega=true;continue;}if(VUOTE.has(w))continue;
     const z=semplice(w);let lungo=0;const trovate=[];
     for(const v of PAROLE)for(const p of v.p){const vale=p.length<4?z===p||(z.length===p.length+1&&/[aeios]$/.test(z)&&z.startsWith(p)):z.startsWith(p);if(vale){trovate.push([p.length,v.e]);lungo=Math.max(lungo,p.length);break;}}
     if(z==='zoom'){si.push(w);continue;}
-    const v=disegni(z);
+    const cosmo=COSMO.find(r=>r[0].test(z));if(cosmo){si.push(nega?'senza '+w:w);if(!nega){if(!g.f.includes(SPAZIO))g.f.push(SPAZIO);if(cosmo.length>1)g.cosmo.push(cosmo.slice(1));}}
+    const v=cosmo?[]:disegni(z);
     if(!nega&&/^(tant|molt|many|foll|crowd|esercit|sciam|stormo|gregg)/.test(z))g.tanti=true;
     if(!nega&&/^(videogioc|videogam|gioc[oh]|game|arcade|joystick|pixel|retrogam|bit|console|nintendo|atari|tetris)/.test(z))g.x=Math.max(g.x,/pixel|bit|arcade|atari/.test(z)?.9:.55);
     if(!nega&&g.o.length<3){if(v&&v.length)g.o.push({w,v});else if(!v&&!trovate.length&&z.length>2){g.o.push({w,v:[]});scritte.push(w);}}
     if(!trovate.length&&!v){if(!scritte.includes(w))no.push(w);nega=false;continue;}
-    si.push(nega?'senza '+w:w);
+    if(!cosmo)si.push(nega?'senza '+w:w);
     for(const[,e]of trovate){if(/^f\d/.test(e)){if(!nega&&!g.f.includes(+e[1]))g.f.push(+e[1]);}
       else if(COLORI[e.slice(1)]){if(!nega)g.c.push(e.slice(1));}
       else for(const x of e.match(/[a-z][+-][.\d]+/g))g.m[LETTERE[x[0]]]=(g.m[LETTERE[x[0]]]||0)+(nega?-1:1)*parseFloat(x.slice(1));}
     nega=false;}
   // i paesaggi sono quadretti pieni: se c'e un soggetto, lasciano il posto a lui
   const veri=g.o.filter(o=>!o.v.length||!/^(🏜|🏞|🌅|🌄|🌃|🏙|🌆|🌇|🌉|🌌|🏖|🏝|🏔|⛰|🗻|🎑|🌠|🎆|🎇|🖼)/u.test(o.v[0]));if(veri.length)g.o=veri;
+  if(g.f.includes(SPAZIO))g.o=g.o.filter(o=>!/^(🌕|🌑|🌙|🌌|🌠|⭐|🌟|☀️|🌞|🪐|🌍|🌎)/u.test(o.v[0]||'')); // il corpo celeste c'e gia, vero
   return{g,si,no,scritte};}
 function ascolta(t){
   st.testo=t.trim();if(!st.testo){guida=null;muta();return nota('Senza parole: il synth va libero.');}
@@ -3200,7 +3329,7 @@ function misura(){if(!innerWidth||!innerHeight)return;cambiata=false;const d=Mat
   vecchi.forEach(v=>{gl.deleteTexture(v.t);gl.deleteFramebuffer(v.f);});}
 addEventListener('resize',()=>cambiata=true);if(window.ResizeObserver)new ResizeObserver(()=>cambiata=true).observe(tela);
 
-let ond=ca(0,50),t1=ca(0,50),t2=ca(0,50);
+let quieto=0,quietoP=0,ond=ca(0,50),t1=ca(0,50),t2=ca(0,50);
 function passo(dt){
   if(cambiata)misura();if(!FB.length)return;
   const m=st.m,caso=m.caso,D=(n,q)=>deriva(n,dt)*caso*q,V=(n,q)=>tieni(m[n]+D(n,q),0,1);
@@ -3218,6 +3347,8 @@ function passo(dt){
   if(musica){orecchio(musica,dt);ond+=dt*LIV.m*2.2;if(!$('pannello').hidden)[LIV.b,LIV.m,LIV.a].forEach((v,i)=>$('livelli').children[i].style.transform=`scaleY(${Math.max(.03,v).toFixed(2)})`);}
   // spento, arriva fino al prossimo livello intero e li si ferma: nessuno scatto
   let corsa=0;if(st.zoom||giroZoom%1>0){corsa=dt*.11*Math.max(.15,vel)*(1+LIV.b*.6);const n=Math.floor(giroZoom);giroZoom+=corsa;if(!st.zoom&&Math.floor(giroZoom)>n)giroZoom=n+1;}
+  // corpi celesti e persone vogliono un segnale piu dritto e il nero pulito: ci si arriva piano
+  let qs=0,qp=0;for(const s of strati){if(s.id===SPAZIO)qs=Math.max(qs,s.w);if(s.id===5)qp=Math.max(qp,s.w);}const kq=1-Math.exp(-dt*1.4);quieto+=(qs-quieto)*kq;quietoP+=(qp-quietoP)*kq;
   const F=dt*60,scia=tra(V('scia',.4),0,.93,.988);
   if(media)carica();
   if(tavola.nuova){tavola.nuova=false;gl.activeTexture(gl.TEXTURE2);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tavola.c);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.activeTexture(gl.TEXTURE0);}
@@ -3228,18 +3359,18 @@ function passo(dt){
   gl.uniform2f(A.u('ris'),W,H);
   gl.uniform1iv(A.u('chi'),tre.map(s=>s?s.id:-1));gl.uniform1fv(A.u('peso'),tre.map(s=>s?s.w:0));gl.uniform4fv(A.u('seme'),piano(tre.map(s=>s?s.s:[0,0,0,0])));gl.uniform1fv(A.u('fase'),tre.map(s=>s?s.f:0));
   gl.uniform3fv(A.u('dita'),piano(pos.map(p=>[p.x,p.y,p.z])));gl.uniform1fv(A.u('luce'),pos.map(p=>p.l>.01?p.l:0));gl.uniform3fv(A.u('col'),piano(tinte));
-  f(A,'grande',tra(V('grandezza',.35),.35,1,2.6)*(1+LIV.b*.12+LIV.cassa*.1));f(A,'piega',tra(tieni(V('piega',.5)+LIV.m*.18,0,1),0,.8,2.6));f(A,'bande',V('bande',.5));f(A,'ond',ond);f(A,'colpo',colpo);
-  f(A,'scia',Math.pow(scia,F));gl.uniform2f(A.u('occhio'),D('ox',.16),D('oy',.22));f(A,'infinito',giroZoom);
+  f(A,'grande',tra(V('grandezza',.35),.35,1,2.6)*(1+LIV.b*.12+LIV.cassa*.1));f(A,'piega',tra(tieni(V('piega',.5)+LIV.m*.18,0,1),0,.8,2.6)*(1-.82*quieto)*(1-.5*quietoP));f(A,'bande',V('bande',.5));f(A,'ond',ond);f(A,'colpo',colpo);
+  f(A,'scia',Math.pow(scia*(1-.05*quieto),F));gl.uniform2f(A.u('occhio'),D('ox',.16),D('oy',.22));f(A,'infinito',giroZoom);
   f(A,'zoom',corsa?Math.exp(-corsa*1.609-(zoomDito+colpo*.03+LIV.cassa*.02)*F):Math.pow(Math.exp(-zoomDito-.006-D('zoom',.022)-colpo*.03-LIV.cassa*.02),F));f(A,'giro',(giroDito+D('giro',.022))*F);
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.useProgram(B.p);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,tela.width,tela.height);gl.bindTexture(gl.TEXTURE_2D,b.t);
   gl.uniform2f(B.u('ris'),tela.width,tela.height);f(B,'px',tela.width/innerWidth);f(B,'fili',V('fili',.35)*1.5+LIV.a*.35);f(B,'sfasa',tieni(V('sfasa',.35)+LIV.a*.3,0,1));f(B,'strappo',Math.pow(V('strappo',.3),1.5)*2);
   f(B,'colpo',colpo);f(B,'t1',t1);f(B,'t2',t2);f(B,'neve',.07);gl.uniform2f(B.u('centro'),.5+D('cx',.9),.5+D('cy',.9));
-  gl.uniform3f(B.u('blu'),tinte[2][0]*.5+.05,tinte[2][1]*.5+.08,tinte[2][2]*.6+.4);
+  const bl=1-.85*quieto;gl.uniform3f(B.u('blu'),(tinte[2][0]*.5+.05)*bl,(tinte[2][1]*.5+.08)*bl,(tinte[2][2]*.6+.4)*bl);
   gl.drawArrays(gl.TRIANGLES,0,3);
   if(reg)copiaQuadro();
   if(++quadri===40&&!semplice&&nero()){semplice=true;B=programma('liscio');}
-  if(quadri%60===0&&!$('pannello').hidden)$('stato').textContent=`versione 8, WebGL ${window.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext?2:1}, ${alSecondo||'?'} quadri al secondo, ${W}x${H}${semplice?', monitor semplice':''}`;
+  if(quadri%60===0&&!$('pannello').hidden)$('stato').textContent=`versione 9, WebGL ${window.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext?2:1}, ${alSecondo||'?'} quadri al secondo, ${W}x${H}${semplice?', monitor semplice':''}`;
 }
 // se il monitor esce tutto nero anche se sotto l'immagine c'e, si passa a quello semplice
 function nero(){const p=new Uint8Array(4),luce=(w,h)=>{let s=0;for(let i=1;i<8;i++)for(let j=1;j<8;j++){gl.readPixels(w*i>>3,h*j>>3,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);s+=p[0]+p[1]+p[2];}return s;};
@@ -3252,7 +3383,7 @@ function giraf(t){requestAnimationFrame(giraf);if(gl.isContextLost()){ultimo=0;r
   passo(Math.min(ms/1000,.05));}
 if(!gl){$('aiuto').textContent='Qui la grafica 3D (WebGL) è spenta e il synth non può partire. Scrivimi se vedi questa frase.';}
 else{accendi();tela.addEventListener('webglcontextlost',e=>e.preventDefault());tela.addEventListener('webglcontextrestored',accendi);
-  window.synth={tavola,disegni,LIV,orecchio:dt=>{if(musica)orecchio(musica,dt);},leggi,ascolta,st,passo,componi,muta,mostra,ferma:0};requestAnimationFrame(giraf);
+  window.synth={ultimi:()=>strati[strati.length-1],tavola,disegni,LIV,orecchio:dt=>{if(musica)orecchio(musica,dt);},leggi,ascolta,st,passo,componi,muta,mostra,ferma:0};requestAnimationFrame(giraf);
   setTimeout(()=>{if(!quadri)avviso('Il synth non riesce a partire qui. Apri il link in Safari.');},4000);}
 }</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body></html>
